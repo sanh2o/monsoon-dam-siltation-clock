@@ -1,0 +1,9 @@
+id,name,imd_rain_95_24_mm,heavy_days_trend_pct,silt_ratio_obs_design,gross_loss_2025_pct,loss_2050_pct,half_life_year,hydro_loss_2050_gwh,dredge_vs_trap_ratio
+bhakra,"Bhakra (Gobind Sagar)",1219.9,-1.8,1.22,24.9,34.8,2083,903.4,7.31
+hirakud,"Hirakud",1246.3,-12.8,1.62,29.9,40.8,2068,176.1,7.31
+tungabhadra,"Tungabhadra",1019.1,50.5,1.72,34.8,35.8,2084,90.3,7.31
+nagarjuna-sagar,"Nagarjuna Sagar",760.4,6.6,1.71,27.4,47.5,2054,692.8,7.31
+koyna,"Koyna (Shivajisagar)",2245.3,5.5,1.78,3.6,3.8,3010,114.6,7.31
+mettur,"Mettur (Stanley)",814.2,-35.6,1.80,38.6,35.6,2091,104.9,7.31
+ukai,"Ukai",705.7,9.9,1.96,27.4,32.1,2089,239.9,7.31
+tehri,"Tehri",1324.8,4.2,1.50,11.7,27.6,2083,313.9,7.31

@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Reservoir Siltation Calculator · Monsoon Dam Siltation Clock</title>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <header class="mast"><div class="in"></div></header>
+  <main class="wrap">
+    <section class="hero">
+      <div class="eyebrow">Interactive Siltation Simulator</div>
+      <h1>Test storm intensity, check-dams, and dredging costs</h1>
+      <p class="lede">Select any of the eight Indian reservoirs and sweep monsoon storm intensity, catchment silt trapping, and unit intervention costs to see when live storage crosses 50%.</p>
+    </section>
+
+    <div class="controls">
+      <label class="ctl">Reservoir
+        <select id="sel-dam"></select>
+      </label>
+      <label class="ctl">Storm intensity gain by 2050: <b id="lbl-int"></b>
+        <input id="rng-int" type="range" min="-10" max="40" step="1" value="12">
+      </label>
+      <label class="ctl">Watershed silt avoided: <b id="lbl-trap"></b>
+        <input id="rng-trap" type="range" min="0" max="65" step="5" value="25">
+      </label>
+      <label class="ctl">Dredging cost (₹/m³): <b id="lbl-drg"></b>
+        <input id="rng-drg" type="range" min="300" max="700" step="25" value="475">
+      </label>
+      <label class="ctl">Check-dam/forest cost (₹/m³): <b id="lbl-ws"></b>
+        <input id="rng-ws" type="range" min="30" max="150" step="5" value="65">
+      </label>
+    </div>
+
+    <div class="kpis" id="calc-kpis"></div>
+
+    <div class="panel">
+      <div class="panel-h">
+        <h2>Live storage trajectory (2025–2075)</h2>
+        <span class="note">Solid teal = with watershed intervention · dashed terracotta = unmitigated</span>
+      </div>
+      <div id="chart-traj"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-h">
+        <h2>Annual cost comparison (₹ crore/year)</h2>
+        <span class="note">Full dredging of annual silt vs. prevented silt via watershed traps</span>
+      </div>
+      <div id="chart-cost"></div>
+    </div>
+
+    <div class="callout" id="dam-note"></div>
+  </main>
+  <footer><div class="in"></div></footer>
+  <script type="module">
+    import { COL, fmt, renderChrome, svg, text, scale, hBars, clear } from './js/kit.js';
+    import { evaluateReservoir } from './js/model.js';
+
+    renderChrome({
+      brandMain: 'Siltation Clock',
+      brandSub: 'IndiaGeoHarness',
+      repo: 'https://github.com/sanh2o/monsoon-dam-siltation-clock',
+      tabs: [['home', 'index.html', 'Reservoirs'], ['calc', 'calculator.html', 'Calculator'], ['meth', 'methods.html', 'Methods & sources']],
+      active: 'calc',
+      footerHtml: '<span>Data: IMD 0.25° daily rain (1951–2024) · CWC Silting Compendium</span><span><a href="methods.html">Methods &amp; sources</a></span>',
+    });
+
+    const data = await (await fetch('./data/reservoirs.json')).json();
+    const sel = document.getElementById('sel-dam');
+    data.reservoirs.forEach((r) => {
+      const o = document.createElement('option');
+      o.value = r.id;
+      o.textContent = `${r.name} (${r.river})`;
+      sel.appendChild(o);
+    });
+
+    const qs = new URLSearchParams(location.search);
+    if (qs.get('dam') && data.reservoirs.some((r) => r.id === qs.get('dam'))) sel.value = qs.get('dam');
+    const rInt = document.getElementById('rng-int');
+    const rTrap = document.getElementById('rng-trap');
+    const rDrg = document.getElementById('rng-drg');
+    const rWs = document.getElementById('rng-ws');
+    if (qs.get('int')) rInt.value = qs.get('int');
+    if (qs.get('trap')) rTrap.value = qs.get('trap');
+
+    function render() {
+      const dam = data.reservoirs.find((r) => r.id === sel.value) || data.reservoirs[0];
+      const params = {
+        intensityGainPct: +rInt.value,
+        watershedReductionPct: +rTrap.value,
+        dredgeInrPerM3: +rDrg.value,
+        watershedInrPerM3: +rWs.value,
+      };
+      document.getElementById('lbl-int').textContent = `${params.intensityGainPct > 0 ? '+' : ''}${params.intensityGainPct}%`;
+      document.getElementById('lbl-trap').textContent = `${params.watershedReductionPct}%`;
+      document.getElementById('lbl-drg').textContent = `₹${params.dredgeInrPerM3}`;
+      document.getElementById('lbl-ws').textContent = `₹${params.watershedInrPerM3}`;
+
+      const u = new URLSearchParams({ dam: dam.id, int: params.intensityGainPct, trap: params.watershedReductionPct });
+      history.replaceState(null, '', `?${u.toString()}`);
+
+      const e = evaluateReservoir(dam, params);
+      document.getElementById('calc-kpis').innerHTML = `
+        <div class="kpi"><span class="k">50% live-storage year</span><b>${e.halfLifeYear ? Math.round(e.halfLifeYear) : '—'}</b><span class="s">+${fmt.n(e.yearsGainedVsNoAction, 1)} yr life gained</span></div>
+        <div class="kpi"><span class="k">Effective silt rate</span><b>${fmt.n(e.effRateMcmYr, 1)} Mm³/yr</b><span class="s">vs ${fmt.n(e.effBaselineMcmYr, 1)} unmitigated</span></div>
+        <div class="kpi"><span class="k">2050 hydro loss</span><b>${fmt.n(e.gwhLostYr2050, 0)} GWh/yr</b><span class="s">₹${fmt.n(e.hydroLossCrYr2050, 0)} cr/yr power value</span></div>
+        <div class="kpi"><span class="k">Dredge ÷ check-dam cost</span><b>${fmt.n(e.costRatioDredgeVsTrap, 1)}×</b><span class="s">₹${fmt.n(e.annualWatershedCr, 0)} cr/yr trap spend</span></div>
+      `;
+
+      // Line chart trajectory
+      const host = clear(document.getElementById('chart-traj'));
+      const W = 680, H = 250, L = 54, R = 20, T = 18, B = 32;
+      const s = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'chart' }, host);
+      const sx = scale(2025, 2075, L, W - R);
+      const sy = scale(0, 100, H - B, T);
+      [0, 25, 50, 75, 100].forEach((v) => {
+        svg('line', { x1: L, x2: W - R, y1: sy(v), y2: sy(v), stroke: v === 50 ? COL.terra : COL.line, 'stroke-dasharray': v === 50 ? '4 4' : null }, s);
+        text(s, L - 8, sy(v) + 4, `${v}%`, { 'text-anchor': 'end', class: 'lbl' });
+      });
+      [2025, 2035, 2045, 2055, 2065, 2075].forEach((y) => {
+        text(s, sx(y), H - 10, String(y), { 'text-anchor': 'middle', class: 'lbl' });
+      });
+      const pBase = e.timeline.map((p, i) => `${i ? 'L' : 'M'}${sx(p.year).toFixed(1)},${sy(p.pctBase).toFixed(1)}`).join(' ');
+      const pMit = e.timeline.map((p, i) => `${i ? 'L' : 'M'}${sx(p.year).toFixed(1)},${sy(p.pctLive).toFixed(1)}`).join(' ');
+      svg('path', { d: pBase, fill: 'none', stroke: COL.terra, 'stroke-width': 2.2, 'stroke-dasharray': '5 4' }, s);
+      svg('path', { d: pMit, fill: 'none', stroke: COL.teal, 'stroke-width': 2.8 }, s);
+
+      const costRows = [
+        ['Dredge full annual silt', e.annualDredgeAllCr, COL.terra, `₹${fmt.n(e.annualDredgeAllCr, 0)} cr/yr at ₹${params.dredgeInrPerM3}/m³`],
+        [`Avoid ${params.watershedReductionPct}% via traps`, e.annualWatershedCr, COL.sage, `₹${fmt.n(e.annualWatershedCr, 0)} cr/yr at ₹${params.watershedInrPerM3}/m³`],
+        ['2050 hydro power loss', e.hydroLossCrYr2050, COL.indigo, `${fmt.n(e.gwhLostYr2050, 0)} GWh/yr at ₹4.2/kWh`],
+        ['2050 crop value at risk', e.cropLossCrYr2050, COL.ochre, `${fmt.n(e.irrigatedLostHa2050, 0)} ha partial squeeze`],
+      ];
+      hBars(clear(document.getElementById('chart-cost')), costRows, { W: 640, left: 175, unit: (v) => `₹${fmt.n(v, 0)} cr` });
+
+      document.getElementById('dam-note').innerHTML = `<b>${dam.name} (${dam.state}):</b> ${dam.note} Catchment: ${fmt.in(dam.catchment_km2)} km² · IMD 1995–2024 rain: ${fmt.n(dam.imd_mean_ann_1995_2024_mm, 0)} mm/yr · Heavy days (≥64.5 mm): ${dam.imd_heavy_days_1951_1980} → ${dam.imd_heavy_days_1995_2024} d/yr.`;
+    }
+
+    [sel, rInt, rTrap, rDrg, rWs].forEach((el) => el.addEventListener('input', render));
+    render();
+  </script>
+</body>
+</html>

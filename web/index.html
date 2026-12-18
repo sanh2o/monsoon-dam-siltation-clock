@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Monsoon Dam Siltation Clock · India</title>
+  <meta name="description" content="74-year IMD heavy-rain erosivity joined to CWC siltation rates across 8 flagship Indian reservoirs: live storage decay, irrigation & hydro losses, and dredging vs check-dam economics.">
+  <meta property="og:title" content="Monsoon Dam Siltation Clock · India">
+  <meta property="og:image" content="og-card.png">
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <header class="mast"><div class="in"></div></header>
+  <main class="wrap">
+    <section class="hero">
+      <div class="eyebrow">Hydrology · 1951–2024 IMD Rain · CWC Siltation Compendium</div>
+      <h1>How fast extreme monsoons fill India’s reservoirs</h1>
+      <p class="lede">Eight flagship Indian dams audited against 74 years of 0.25° gridded IMD daily rainfall (1951–2024) and CWC reservoir sedimentation rates—comparing mechanical dredging (₹475/m³) against catchment check-dams and reforestation (₹65/m³ prevented).</p>
+    </section>
+
+    <div class="kpis" id="hero-kpis"></div>
+
+    <div class="panel">
+      <div class="panel-h">
+        <h2>Remaining live storage by 2050 (under +12% storm intensity)</h2>
+        <span class="note">Share of original design live storage still usable</span>
+      </div>
+      <div id="chart-live"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-h">
+        <h2>Observed siltation vs. original design rate &amp; IMD heavy-rain trend</h2>
+        <span class="note">Heavy rain = ≥64.5 mm/day (1995–2024 vs. 1951–1980)</span>
+      </div>
+      <div id="chart-silt"></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-h"><h2>Reservoir ledger</h2><a class="note" href="calculator.html">Open interactive clock →</a></div>
+      <div class="tw"><table id="tbl-res"></table></div>
+    </div>
+
+    <div class="callout">
+      <b>Why catchment traps beat dredgers by 7×:</b> Dredging 1 Mm³ of compacted reservoir silt costs roughly ₹35–60 crore (plus slurry disposal land). Stabilizing upper-catchment gullies with check-dams, contour trenches, and forest cover prevents silt at ₹4–9 crore per Mm³—and works even at steep Western Ghats sites like Koyna, which loses just 3.6% despite 2,245 mm/yr of monsoon rain.
+    </div>
+  </main>
+  <footer><div class="in"></div></footer>
+  <script type="module">
+    import { COL, fmt, renderChrome, hBars, clear } from './js/kit.js';
+    import { portfolioSummary } from './js/model.js';
+
+    renderChrome({
+      brandMain: 'Siltation Clock',
+      brandSub: 'IndiaGeoHarness',
+      repo: 'https://github.com/sanh2o/monsoon-dam-siltation-clock',
+      tabs: [['home', 'index.html', 'Reservoirs'], ['calc', 'calculator.html', 'Calculator'], ['meth', 'methods.html', 'Methods & sources']],
+      active: 'home',
+      footerHtml: '<span>Data: IMD 0.25° daily rain (1951–2024) · CWC Silting Compendium</span><span><a href="methods.html">Methods &amp; sources</a></span>',
+    });
+
+    const data = await (await fetch('./data/reservoirs.json')).json();
+    const sum = portfolioSummary(data.reservoirs, {});
+
+    document.getElementById('hero-kpis').innerHTML = `
+      <div class="kpi"><span class="k">Combined live storage (2025)</span><b>${fmt.n(sum.totalRem2025, 0)} MCM</b><span class="s">${fmt.n(sum.totalLostPct2025, 1)}% lost vs. ${fmt.n(sum.totalOrigLive, 0)} design</span></div>
+      <div class="kpi"><span class="k">Projected loss by 2050</span><b>${fmt.n(sum.totalLostPct2050, 1)}%</b><span class="s">At +12% storm erosivity gain</span></div>
+      <div class="kpi"><span class="k">Annual silt inflow (8 dams)</span><b>${fmt.n(sum.totalEffRate, 0)} Mm³/yr</b><span class="s">Equivalent to ~${fmt.n(sum.totalDredgeCr / 100, 0)}×10² cr/yr dredging</span></div>
+      <div class="kpi"><span class="k">Hydro loss by 2050</span><b>${fmt.n(sum.totalHydroGwh, 0)} GWh/yr</b><span class="s">+ ₹${fmt.n(sum.totalCropLossCr, 0)} cr/yr crop risk</span></div>
+    `;
+
+    const liveRows = [...sum.evals].sort((a, b) => a.rem2050Mcm / data.reservoirs.find(r => r.id === a.id).live_storage_mcm - b.rem2050Mcm / data.reservoirs.find(r => r.id === b.id).live_storage_mcm)
+      .map((e) => {
+        const pct = 100 - e.lossPct2050;
+        const col = pct < 55 ? COL.terra : pct < 75 ? COL.ochre : COL.sage;
+        return [e.name.split(' (')[0], pct, col, `<b>${e.name}</b><br>2050 remaining: ${fmt.n(pct, 1)}% (${fmt.n(e.rem2050Mcm, 0)} MCM)<br>50% live-storage clock: ${e.halfLifeYear ? Math.round(e.halfLifeYear) : '—'}`];
+      });
+    hBars(clear(document.getElementById('chart-live')), liveRows, { W: 640, left: 165, max: 100, unit: (v) => `${fmt.n(v, 1)}%` });
+
+    const siltRows = [...data.reservoirs].sort((a, b) => b.silt_ratio_obs_vs_design - a.silt_ratio_obs_vs_design)
+      .map((r) => [r.name.split(' (')[0], r.silt_ratio_obs_vs_design, r.silt_ratio_obs_vs_design > 1.7 ? COL.terra : COL.teal, `<b>${r.name}</b><br>Design: ${r.design_silt_mcm_yr} Mm³/yr · Observed: ${r.observed_silt_mcm_yr} Mm³/yr<br>IMD heavy days: ${r.imd_heavy_days_1951_1980} → ${r.imd_heavy_days_1995_2024} d/yr (${r.imd_heavy_days_trend_pct > 0 ? '+' : ''}${r.imd_heavy_days_trend_pct}%)`]);
+    hBars(clear(document.getElementById('chart-silt')), siltRows, { W: 640, left: 165, max: 2.2, unit: (v) => `${fmt.n(v, 2)}×` });
+
+    const rowsHtml = data.reservoirs.map((r, i) => {
+      const e = sum.evals[i];
+      const trend = `${r.imd_heavy_days_trend_pct > 0 ? '+' : ''}${fmt.n(r.imd_heavy_days_trend_pct, 1)}%`;
+      return `<tr>
+        <td><a href="calculator.html?dam=${r.id}"><b>${r.name}</b></a><br><span class="note">${r.river} · ${r.commissioned_year}</span></td>
+        <td class="num">${fmt.n(r.imd_mean_ann_1995_2024_mm, 0)} mm</td>
+        <td class="num">${fmt.n(r.imd_heavy_days_1995_2024, 2)} d/yr (${trend})</td>
+        <td class="num">${fmt.n(r.observed_silt_mcm_yr, 1)} (${fmt.n(r.silt_ratio_obs_vs_design, 2)}×)</td>
+        <td class="num">${fmt.n(r.gross_loss_pct_2025, 1)}%</td>
+        <td class="num">${e.halfLifeYear ? Math.round(e.halfLifeYear) : '—'}</td>
+        <td class="num">${fmt.n(e.costRatioDredgeVsTrap, 1)}×</td>
+      </tr>`;
+    }).join('');
+    document.getElementById('tbl-res').innerHTML = `<thead><tr><th>Reservoir</th><th class="num">IMD rain (95–24)</th><th class="num">Heavy days (≥64.5 mm)</th><th class="num">Obs. silt (Mm³/yr)</th><th class="num">Gross lost (2025)</th><th class="num">50% live yr</th><th class="num">Dredge ÷ Trap</th></tr></thead><tbody>${rowsHtml}</tbody>`;
+  </script>
+</body>
+</html>

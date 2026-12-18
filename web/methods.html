@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Methods &amp; Sources · Monsoon Dam Siltation Clock</title>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+  <header class="mast"><div class="in"></div></header>
+  <main class="wrap prose">
+    <section class="hero">
+      <div class="eyebrow">Methodology &amp; Data Provenance</div>
+      <h1>Equations, IMD rainfall extraction, and limitations</h1>
+    </section>
+
+    <h2>1. Rainfall &amp; Erosivity Data</h2>
+    <p>Daily 0.25° gridded rainfall binaries from the <b>India Meteorological Department (IMD, 1951–2024)</b> are sampled over a 3×3 grid box (~80×80 km) inside each reservoir's upper catchment. We compute annual totals, IMD heavy-rain days (≥64.5 mm/day), very-heavy days (≥115.6 mm/day), and the 1995–2024 vs. 1951–1980 shift.</p>
+
+    <h2>2. Reservoir Sedimentation Model</h2>
+    <p>Baseline gross storage, live storage, design siltation, observed siltation, irrigation command area, and hydropower head are drawn from the <b>Central Water Commission (CWC) Compendium on Silting of Reservoirs in India</b>. Under a fractional storm-intensity gain <code>g</code> and USLE-like erosivity exponent <code>α = 1.5</code>, effective siltation scales as:</p>
+    <pre>S_eff = S_obs × (1 + g)^α × (1 − τ)</pre>
+    <p>where <code>τ</code> is the fraction of incoming sediment trapped by upper-catchment check-dams, contour trenches, and afforestation. Live storage absorbs <code>68%</code> of cumulative silt volume as delta deposits advance from dead storage into active storage zones.</p>
+
+    <h2>3. Economic Valuation &amp; Caveats</h2>
+    <ul>
+      <li><b>Hydropower loss:</b> <code>ΔE = ΔV × ρ·g·H·η / (3.6×10⁶)</code> with <code>η = 0.85</code>, valued at ₹4.2/kWh.</li>
+      <li><b>Irrigation risk:</b> Scaled conservatively at 55% of proportional live-storage loss times command area and state-average crop value.</li>
+      <li><b>Dredging vs. watershed traps:</b> Mechanical desilting (₹350–₹600/m³) excludes haulage land acquisition and disposal litigation; check-dam/afforestation costs (₹40–₹90/m³ prevented) require multi-year community maintenance.</li>
+    </ul>
+  </main>
+  <footer><div class="in"></div></footer>
+  <script type="module">
+    import { renderChrome } from './js/kit.js';
+    renderChrome({
+      brandMain: 'Siltation Clock',
+      brandSub: 'IndiaGeoHarness',
+      repo: 'https://github.com/sanh2o/monsoon-dam-siltation-clock',
+      tabs: [['home', 'index.html', 'Reservoirs'], ['calc', 'calculator.html', 'Calculator'], ['meth', 'methods.html', 'Methods & sources']],
+      active: 'meth',
+      footerHtml: '<span>Data: IMD 0.25° daily rain (1951–2024) · CWC Silting Compendium</span><span><a href="index.html">← Reservoirs</a></span>',
+    });
+  </script>
+</body>
+</html>
